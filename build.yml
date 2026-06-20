@@ -1,0 +1,79 @@
+package com.lumina.client.gui;
+
+import com.lumina.client.LuminaClient;
+import com.lumina.client.module.Module;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+
+import java.util.List;
+
+public class ClickGuiScreen extends Screen {
+
+    private static final int PANEL_X = 20;
+    private static final int PANEL_Y = 20;
+    private static final int PANEL_WIDTH = 190;
+    private static final int ROW_HEIGHT = 22;
+    private static final int HEADER_HEIGHT = 26;
+
+    public ClickGuiScreen() {
+        super(Text.literal("Lumina Client"));
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        List<Module> modules = LuminaClient.moduleManager.getModules();
+        int panelHeight = HEADER_HEIGHT + modules.size() * ROW_HEIGHT + 8;
+
+        context.fill(PANEL_X, PANEL_Y, PANEL_X + PANEL_WIDTH, PANEL_Y + panelHeight, 0xCC121225);
+        context.drawBorder(PANEL_X, PANEL_Y, PANEL_WIDTH, panelHeight, 0xFF8AB4FF);
+
+        context.drawCenteredTextWithShadow(textRenderer, "Lumina Client",
+                PANEL_X + PANEL_WIDTH / 2, PANEL_Y + 8, 0xFFFFFFFF);
+
+        int rowY = PANEL_Y + HEADER_HEIGHT;
+        for (Module module : modules) {
+            boolean hovered = isRowHovered(mouseX, mouseY, rowY);
+            int bg = module.isEnabled() ? 0xFF2F6FE0 : (hovered ? 0xFF26263A : 0xFF1A1A2C);
+
+            context.fill(PANEL_X + 6, rowY, PANEL_X + PANEL_WIDTH - 6, rowY + ROW_HEIGHT - 4, bg);
+            context.drawTextWithShadow(textRenderer, module.getName(),
+                    PANEL_X + 12, rowY + 6, 0xFFFFFFFF);
+
+            String state = module.isEnabled() ? "ON" : "OFF";
+            int stateColor = module.isEnabled() ? 0xFF7CFF8A : 0xFFFF8A8A;
+            context.drawTextWithShadow(textRenderer, state,
+                    PANEL_X + PANEL_WIDTH - 32, rowY + 6, stateColor);
+
+            rowY += ROW_HEIGHT;
+        }
+
+        super.render(context, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        List<Module> modules = LuminaClient.moduleManager.getModules();
+        int rowY = PANEL_Y + HEADER_HEIGHT;
+
+        for (Module module : modules) {
+            if (isRowHovered((int) mouseX, (int) mouseY, rowY)) {
+                module.toggle();
+                return true;
+            }
+            rowY += ROW_HEIGHT;
+        }
+
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private boolean isRowHovered(int mouseX, int mouseY, int rowY) {
+        return mouseX >= PANEL_X + 6 && mouseX <= PANEL_X + PANEL_WIDTH - 6
+                && mouseY >= rowY && mouseY <= rowY + ROW_HEIGHT - 4;
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}
